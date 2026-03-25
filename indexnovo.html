@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard de Estoque</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    body {
+        font-family: 'Segoe UI', sans-serif;
+        margin: 0;
+        background-color: #f5f5f5;
+    }
+    header {
+        background-color: #2f3e46;
+        color: white;
+        padding: 15px 20px;
+        text-align: center;
+    }
+    .container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        padding: 20px;
+        justify-content: center;
+    }
+    .card {
+        background-color: white;
+        padding: 15px;
+        border-radius: 10px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        flex: 1 1 400px;
+        max-width: 600px;
+    }
+    canvas {
+        width: 100% !important;
+        height: 300px !important;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Dashboard de Estoque</h1>
+    <button id="button_voltar">Voltar</button>
+</header>
+
+<div class="container">
+    <div class="card">
+        <h3>Quantidade Esperada vs Encontrada</h3>
+        <canvas id="barChart"></canvas>
+    </div>
+    <div class="card">
+        <h3>Distribuição do Estoque Encontrado</h3>
+        <canvas id="pieChart"></canvas>
+    </div>
+</div>
+
+<script>
+const sheetId = '129G08ngl09r21SomET-_EzkAuY6DcnG974ZUhAWcTsM';
+const apiKey = 'AIzaSyCR_3FQB15Kb1aByxtwogdYZ8goDgpu1fI';
+const range = "'Respostas ao formulário 1'!D2:F"; // Aba e colunas corretas
+
+// Função para limpar valores de quantidade
+function parseQuantity(value) {
+    if (!value) return 0;
+    let number = value.toString().replace(/[^0-9]/g, '');
+    return parseInt(number) || 0;
+}
+
+// Adiciona funcionalidade ao botão voltar
+document.getElementById('button_voltar').addEventListener('click', () => {
+    window.location.href = 'index.html'; // Redireciona para index.html
+});
+
+fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${range}?key=${apiKey}`)
+  .then(res => res.json())
+  .then(data => {
+    const products = [];
+    const expected = [];
+    const found = [];
+
+    if (data.values) {
+        data.values.forEach(row => {
+            products.push(row[0]);               // Produto
+            expected.push(parseQuantity(row[1])); // Quantidade Esperada
+            found.push(parseQuantity(row[2]));    // Quantidade Encontrada
+        });
+    }
+
+    // Gráfico de Barras
+    const barCtx = document.getElementById('barChart').getContext('2d');
+    new Chart(barCtx, {
+        type: 'bar',
+        data: {
+            labels: products,
+            datasets: [
+                { label: 'Esperada', data: expected, backgroundColor: 'rgba(75, 192, 192, 0.6)' },
+                { label: 'Encontrada', data: found, backgroundColor: 'rgba(255, 99, 132, 0.6)' }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                title: { display: true, text: 'Quantidade Esperada vs Encontrada por Produto' },
+                legend: { position: 'top' }
+            }
+        }
+    });
+
+    // Gráfico de Pizza
+    const pieCtx = document.getElementById('pieChart').getContext('2d');
+    new Chart(pieCtx, {
+        type: 'pie',
+        data: {
+            labels: products,
+            datasets: [{ data: found, backgroundColor: ['#2f3e46','#52796f','#84a98c','#cad2c5','#354f52','#6a994e','#b7b7a4','#f2cc8f'] }]
+        },
+        options: {
+            responsive: true,
+            plugins: { title: { display: true, text: 'Distribuição do Estoque Encontrado' } }
+        }
+    });
+
+  })
+  .catch(err => console.error('Erro ao acessar a planilha:', err));
+</script>
+
+</body>
+</html>
